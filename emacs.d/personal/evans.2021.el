@@ -25,6 +25,10 @@
   (other-window -1))
 (global-set-key (kbd "C-x p") 'prev-window)
 
+;; zoom in/out
+(global-set-key (kbd "C-+") 'text-scale-increase)
+(global-set-key (kbd "C--") 'text-scale-decrease)
+
 ;; Clojure
 (setq nrepl-log-messages t)
 
