@@ -1,5 +1,21 @@
-(add-hook 'clojure-mode-hook 'paredit-mode)
-(add-hook 'cider-repl-mode-hook 'paredit-mode)
+;; Include Homebrew's CA bundle before use-package contacts an archive.
+(when (eq system-type 'darwin)
+  (let* ((prefixes (delq nil (list (getenv "HOMEBREW_PREFIX") "/opt/homebrew" "/usr/local")))
+         (bundle (locate-file "etc/ca-certificates/cert.pem" prefixes)))
+    (when bundle
+      (require 'gnutls)
+      (add-to-list 'gnutls-trustfiles bundle))))
+
+(use-package paredit
+  :ensure t
+  :hook ((clojure-mode cider-repl-mode) . paredit-mode)
+  :config
+  ;; Let Paredit handle delimiters in buffers where Prelude enabled Smartparens.
+  (add-hook 'paredit-mode-hook
+            (lambda ()
+              (when (and paredit-mode (bound-and-true-p smartparens-mode))
+                (smartparens-mode -1)))))
+
 (add-hook 'cider-repl-mode-hook 'rainbow-mode)
 
 (add-hook 'prog-mode-hook 'rainbow-mode)
@@ -10,20 +26,7 @@
 (setq recentf-max-menu-items 25)
 (global-set-key (kbd "C-x C-r") 'recentf-open-files)
 
-;; https://emacs.stackexchange.com/questions/60560/error-retrieving-https-elpa-gnu-org-packages-archive-contents-error-http-400
-(setq gnutls-algorithm-priority "NORMAL:-VERS-TLS1.3")
-
-(toggle-frame-maximized)
-
-(add-hook 'xref-backend-functions #'dumb-jump-xref-activate)
-(global-set-key (kbd "C-M-g") 'dumb-jump-go)
-(global-set-key (kbd "C-M-b") 'dumb-jump-back)
-
-;; cycle windows in reverse order
-(defun prev-window ()
-  (interactive)
-  (other-window -1))
-(global-set-key (kbd "C-x p") 'prev-window)
+(setf (alist-get 'fullscreen initial-frame-alist) 'maximized)
 
 ;; zoom in/out
 (global-set-key (kbd "C-+") 'text-scale-increase)
@@ -36,23 +39,14 @@
 (setq mac-command-key-is-meta t
       mac-command-modifier 'meta)
 
-(add-to-list 'auto-mode-alist '("\\.tsx\\'" . typescript-mode))
-
-(load-theme 'zenburn t)
-
-(use-package org-roam
-  :ensure t
-  :init
-  (setq org-roam-v2-ack t)
-  :custom
-  (org-roam-directory "~/Google Drive/My Drive/OrgRoamNotes")
-  (org-roam-completion-everywhere t)
-  :bind (("C-c m l" . org-roam-buffer-toggle)
-         ("C-c m f" . org-roam-node-find)
-         ("C-c m i" . org-roam-node-insert)
-         :map org-mode-map
-         ("C-M-i" . completion-at-point))
-  :config
-  (org-roam-setup))
+(prelude-treesit-auto-mode "\\.tsx\\'" 'tsx 'tsx-ts-mode 'js-jsx-mode)
 
 (add-hook 'org-mode-hook 'turn-on-auto-fill)
+
+;; Trust LendingTree corporate CA bundle for Emacs HTTPS/GnuTLS.
+(setenv "NODE_EXTRA_CA_CERTS"
+        (expand-file-name "~/lendingtree-ca-bundle.pem"))
+(require 'gnutls)
+(let ((ca-file (expand-file-name "~/lendingtree-ca-bundle.pem")))
+  (when (file-readable-p ca-file)
+    (add-to-list 'gnutls-trustfiles ca-file)))
